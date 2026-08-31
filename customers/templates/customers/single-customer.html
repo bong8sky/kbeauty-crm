@@ -1,0 +1,379 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>K뷰티 CRM · 단일 고객 보기</title>
+<meta name="viewport" content="width=1440" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="{% static 'assets/crm-shared.css' %}" />
+<style>
+  /* page-local */
+  .crumb-actions{margin-left:auto;display:flex;gap:6px;}
+  .cust-head{padding:8px 24px 18px;display:flex;align-items:flex-end;gap:18px;}
+  .ava{width:64px;height:64px;border-radius:16px;background:linear-gradient(135deg,#3A2233,#4B2A3F);display:flex;align-items:center;justify-content:center;color:#FFB7C9;font-weight:700;font-size:20px;letter-spacing:.04em;border:1px solid #3A2A36;}
+  .cust-head h1{margin:0 0 6px 0;font-size:22px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px;}
+  .cust-head .id-line{font-size:12px;color:var(--text-3);display:flex;align-items:center;gap:10px;}
+  .cust-head .id-line .id{color:var(--blue);font-family:"SF Mono",ui-monospace,monospace;letter-spacing:.02em;}
+  .head-actions{margin-left:auto;display:flex;gap:8px;}
+
+  /* content grid — 2 columns */
+  .content{display:grid;grid-template-columns:280px 1fr;gap:18px;padding:18px 24px 40px;flex:1;align-items:start;}
+
+  /* profile */
+  .prof-row{display:flex;justify-content:space-between;padding:8px 0;font-size:12.5px;border-bottom:1px dashed #1F2737;}
+  .prof-row:last-child{border-bottom:0;}
+  .prof-row .k{color:var(--text-3);}
+  .prof-row .v{color:var(--text);font-weight:500;}
+  .skin-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .skin-tag{padding:4px 9px;border-radius:6px;font-size:11px;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border-2);}
+  .skin-tag.hi{color:#FFB7C9;border-color:rgba(255,77,122,.25);background:rgba(255,77,122,.06);}
+
+  /* risk */
+  .risk-card{background:linear-gradient(180deg,rgba(255,82,103,.08),transparent 60%);}
+  .risk-num{display:flex;align-items:baseline;gap:8px;padding:2px 16px 8px;}
+  .risk-num .n{font-size:36px;font-weight:800;letter-spacing:-.03em;color:#FF7A89;}
+  .risk-num .of{color:var(--text-4);font-size:14px;}
+  .risk-num .tag{margin-left:auto;font-size:11px;color:#FF7A89;background:var(--red-soft);padding:4px 8px;border-radius:6px;font-weight:600;}
+  .risk-bar{height:6px;background:var(--surface-2);border-radius:99px;margin:0 16px;overflow:hidden;position:relative;}
+  .risk-bar::before{content:"";position:absolute;left:0;top:0;height:100%;width:82%;background:linear-gradient(90deg,#FF5267,#FF8AA0);border-radius:99px;}
+  .risk-bar .marks{position:absolute;inset:0;display:flex;}
+  .risk-bar .marks span{flex:1;border-right:1px solid rgba(0,0,0,.3);}
+  .risk-bar .marks span:last-child{border:0;}
+  .risk-factors{padding:10px 16px 4px;}
+  .factor{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed #1F2737;font-size:12.5px;}
+  .factor:last-child{border-bottom:0;}
+  .factor .dot{width:6px;height:6px;border-radius:99px;background:#FF5267;}
+  .factor .lab{flex:1;color:var(--text-2);}
+  .factor .val{color:var(--text-3);font-size:11.5px;}
+
+  /* purchase timeline */
+  .timeline{padding:6px 4px 4px 4px;}
+  .tl-row{display:grid;grid-template-columns:80px 1fr 110px;gap:12px;padding:10px 12px;border-radius:8px;align-items:flex-start;}
+  .tl-row:hover{background:var(--surface-2);}
+  .tl-date{font-size:11.5px;color:var(--text-3);padding-top:1px;}
+  .tl-date b{display:block;color:var(--text-2);font-weight:600;font-size:12.5px;margin-bottom:2px;}
+  .tl-body{font-size:13px;line-height:1.5;}
+  .tl-body .t{color:#fff;font-weight:500;}
+  .tl-body .s{color:var(--text-3);font-size:11.5px;margin-top:2px;}
+  .tl-amt{text-align:right;font-size:13px;font-weight:600;letter-spacing:-.01em;}
+  .tl-amt.web{color:var(--blue);}
+  .tl-amt.app{color:var(--violet);}
+  .tl-amt.store{color:var(--mint);}
+  .tl-amt.off{color:#FFB78A;}
+  .tl-amt .ch{display:block;font-size:10.5px;font-weight:500;color:var(--text-3);margin-top:2px;}
+
+  /* channel mix */
+  .ch-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:12.5px;}
+  .ch-row .sw{width:10px;height:10px;border-radius:3px;}
+  .ch-row .lab{color:var(--text-2);flex:1;}
+  .ch-row .v{color:var(--text);font-weight:600;}
+
+  /* segment hist horizontal */
+  .seg-bar{display:flex;align-items:center;padding:6px 16px 16px;font-size:11px;}
+  .seg-step{flex:1;text-align:center;padding:7px 6px;border-radius:7px;background:var(--surface-2);color:var(--text-3);position:relative;}
+  .seg-step.now{background:rgba(255,82,103,.14);color:#FF7A89;font-weight:600;border:1px solid rgba(255,82,103,.25);}
+  .seg-step.past{background:rgba(61,219,201,.08);color:var(--mint);}
+  .seg-arrow{color:var(--text-4);padding:0 4px;}
+
+  /* spark */
+  .spark{height:80px;padding:0 16px 12px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react" src="{% static 'assets/crm-chrome.jsx' %}"></script>
+{% verbatim %}
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+
+/* ---------- customer data ---------- */
+const CUSTOMER = {
+  id: "CUS_0042", name: "고객_0042", realName: "김◯◯",
+  totalSpend: 127450, orders: 11, aov: 28310,
+  lastPurchase: "2025-10-22", daysSince: 179, joined: "2023-06-14",
+  brand: "롬앤", skinType: "복합성", concerns: ["민감", "트러블", "수분부족"],
+  ageBand: "26–30", city: "서울 강서",
+  riskScore: 82,
+};
+
+const FACTORS = [
+  { lab: "마지막 구매 후 179일 경과", val: "임계 +89일" },
+  { lab: "재구매 주기(평균 62일) 3× 초과", val: "주기 2.9×" },
+  { lab: "최근 3개월 앱 미접속", val: "0회" },
+  { lab: "장바구니 → 결제 이탈 (무드크림)", val: "2회" },
+  { lab: "마케팅 푸시 오픈율 -64%", val: "추세 ↓" },
+];
+
+const TIMELINE = [
+  { date:"2025-10-22", day:"수", title:"제로 모공 토너 200ml", sub:"롬앤 · 단품 · 적립 1,270P", amt:27800, ch:"웹", chCls:"web" },
+  { date:"2025-09-04", day:"목", title:"무드크림 컬렉션 (#03 더스티)", sub:"롬앤 · 쿠폰 ▼15% 적용", amt:34200, ch:"웹", chCls:"web" },
+  { date:"2025-07-30", day:"수", title:"비타C 부스터 앰플 30ml", sub:"롬앤 · 세럼 라인 첫 구매", amt:38900, ch:"앱", chCls:"app" },
+];
+
+const CHANNEL = [
+  { lab:"웹 (자사몰)", v:"54%", color:"#4A9EFF" },
+  { lab:"앱", v:"22%", color:"#9F7CFF" },
+  { lab:"스마트스토어", v:"15%", color:"#3DDBC9" },
+  { lab:"올영 오프라인", v:"9%",  color:"#FFB78A" },
+];
+
+const SEG_HISTORY = [
+  { name:"신규", state:"past" },
+  { name:"활성", state:"past" },
+  { name:"충성", state:"past" },
+  { name:"VIP", state:"past" },
+  { name:"휴면 진입", state:"past" },
+  { name:"이탈위험", state:"now" },
+];
+
+/* ---------- chrome ---------- */
+function Crumb(){
+  return (
+    <div className="crumb">
+      <a href="#">고객 분석</a>
+      <span>›</span>
+      <a href="#">이탈위험 43명</a>
+      <span>›</span>
+      <span className="here">CUS_0042 · 고객_0042</span>
+    </div>
+  );
+}
+
+function CustHead(){
+  return (
+    <div className="cust-head">
+      <div className="ava">고객</div>
+      <div>
+        <h1>{CUSTOMER.name}
+          <span className="badge risk">● 이탈위험</span>
+          <span className="badge vip">전 VIP</span>
+          <span className="badge web">{CUSTOMER.brand}</span>
+        </h1>
+        <div className="id-line">
+          <span className="id">{CUSTOMER.id}</span>
+          <span>·</span><span>{CUSTOMER.ageBand}세</span>
+          <span>·</span><span>{CUSTOMER.city}</span>
+          <span>·</span><span>가입 {CUSTOMER.joined} (1,041일)</span>
+        </div>
+      </div>
+      <div className="head-actions">
+        <button className="btn"><span>{I.pin}</span>핀 고정</button>
+        <button className="btn"><span>{I.export_}</span>리포트 내보내기</button>
+        <button className="btn primary"><span>{I.bolt}</span>AI 액션 실행</button>
+      </div>
+    </div>
+  );
+}
+
+function StatsRow(){
+  return (
+    <div className="stats c5">
+      <div className="stat">
+        <div className="k">총 구매</div>
+        <div className="v tnum">{fmtW(CUSTOMER.totalSpend)}</div>
+        <div className="d pos">+12% vs 코호트 평균</div>
+      </div>
+      <div className="stat">
+        <div className="k">주문 횟수</div>
+        <div className="v tnum">{CUSTOMER.orders}<small>건</small></div>
+        <div className="d">전체 P90</div>
+      </div>
+      <div className="stat">
+        <div className="k">평균 객단가</div>
+        <div className="v tnum">{fmtW(CUSTOMER.aov)}</div>
+        <div className="d">코호트 ₩24,800</div>
+      </div>
+      <div className="stat">
+        <div className="k">마지막 구매</div>
+        <div className="v tnum">{CUSTOMER.lastPurchase}</div>
+        <div className="d neg">{CUSTOMER.daysSince}일 경과</div>
+      </div>
+      <div className="stat">
+        <div className="k">재구매 주기</div>
+        <div className="v tnum">62<small>일 평균</small></div>
+        <div className="d neg">현재 2.9× 초과</div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- left col panels ---------- */
+function ProfilePanel(){
+  return (
+    <div className="panel">
+      <div className="panel-h"><h3>프로필</h3><span className="more">편집</span></div>
+      <div className="panel-b">
+        <div className="prof-row"><span className="k">실명 (마스킹)</span><span className="v">{CUSTOMER.realName}</span></div>
+        <div className="prof-row"><span className="k">연령대</span><span className="v">{CUSTOMER.ageBand}세</span></div>
+        <div className="prof-row"><span className="k">지역</span><span className="v">{CUSTOMER.city}</span></div>
+      </div>
+
+      <div className="panel-h" style={{paddingTop:6}}><h3>피부 프로파일</h3><span className="more">자가진단</span></div>
+      <div className="panel-b">
+        <div className="prof-row"><span className="k">피부 타입</span><span className="v">{CUSTOMER.skinType}</span></div>
+        <div className="prof-row" style={{display:"block"}}>
+          <div className="k" style={{marginBottom:6}}>피부 고민</div>
+          <div className="skin-tags">
+            {CUSTOMER.concerns.map(c=>(<span key={c} className="skin-tag hi">{c}</span>))}
+            <span className="skin-tag">홍조</span>
+            <span className="skin-tag">탄력</span>
+          </div>
+        </div>
+        <div className="prof-row" style={{display:"block",borderBottom:0}}>
+          <div className="k" style={{marginBottom:6,marginTop:6}}>선호 텍스처</div>
+          <div className="skin-tags">
+            <span className="skin-tag hi">수분</span>
+            <span className="skin-tag">젤리</span>
+            <span className="skin-tag">매트</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RiskPanel(){
+  return (
+    <div className="panel risk-card" style={{marginTop:14}}>
+      <div className="panel-h"><h3>이탈위험 스코어</h3><span className="more">모델 v2.4</span></div>
+      <div className="risk-num">
+        <span className="n tnum">82</span>
+        <span className="of">/ 100</span>
+        <span className="tag">상위 7%</span>
+      </div>
+      <div className="risk-bar"><div className="marks"><span/><span/><span/><span/></div></div>
+      <div style={{display:"flex",justifyContent:"space-between",padding:"6px 16px 8px",fontSize:10.5,color:"var(--text-4)"}}>
+        <span>안전</span><span>주의</span><span>경고</span><span>위험</span>
+      </div>
+      <div className="risk-factors">
+        {FACTORS.map((f,i)=>(
+          <div className="factor" key={i}>
+            <span className="dot"/>
+            <span className="lab">{f.lab}</span>
+            <span className="val tnum">{f.val}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- overview pane ---------- */
+function OverviewPane(){
+  const sales = [18,22,16,28,34,22,12,18,8,14,4,2];
+  return (
+    <>
+      <div className="panel">
+        <div className="panel-h"><h3>세그먼트 이력</h3><span className="more">최근 18개월 · 6회 전환</span></div>
+        <div className="seg-bar">
+          {SEG_HISTORY.map((s,i)=>(
+            <React.Fragment key={i}>
+              <div className={"seg-step "+s.state}>{s.name}</div>
+              {i<SEG_HISTORY.length-1 && <span className="seg-arrow">›</span>}
+            </React.Fragment>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel" style={{marginTop:18}}>
+        <div className="panel-h">
+          <h3>월별 구매 금액 추세</h3>
+          <div className="sub-tabs">
+            <button className="sub-tab">3M</button>
+            <button className="sub-tab active">12M</button>
+            <button className="sub-tab">전체</button>
+          </div>
+        </div>
+        <div className="spark"><Spark data={sales} height={80}/></div>
+        <div style={{display:"flex",justifyContent:"space-between",padding:"0 16px 14px",fontSize:11,color:"var(--text-4)"}} className="tnum">
+          <span>2025.04</span><span>2025.07</span><span>2025.10</span><span>2026.04</span>
+        </div>
+      </div>
+
+      <div className="panel" style={{marginTop:18}}>
+        <div className="panel-h"><h3>구매 채널 믹스</h3><span className="more">최근 12개월</span></div>
+        <div className="panel-b">
+          {CHANNEL.map(c=>(
+            <div className="ch-row" key={c.lab}>
+              <span className="sw" style={{background:c.color}}/>
+              <span className="lab">{c.lab}</span>
+              <span className="v tnum">{c.v}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="panel" style={{marginTop:18}}>
+        <div className="panel-h">
+          <h3>최근 구매 이력</h3>
+          <button className="btn sm ghost"><span>{I.export_}</span>CSV</button>
+        </div>
+        <div className="panel-b flush">
+          <div className="timeline">
+            {TIMELINE.map((t,i)=>(
+              <div className="tl-row" key={i}>
+                <div className="tl-date tnum"><b>{t.date}</b>{t.day}</div>
+                <div className="tl-body">
+                  <div className="t">{t.title}</div>
+                  <div className="s">{t.sub}</div>
+                </div>
+                <div className={"tl-amt tnum "+t.chCls}>
+                  ₩{t.amt.toLocaleString("ko-KR")}
+                  <span className="ch">{t.ch}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/* ---------- app ---------- */
+function App(){
+  return (
+    <div className="app" data-screen-label="01 단일 고객 보기">
+      <Sidebar active="customer"/>
+      <div className="main">
+        <TopBar/>
+        <Tabs active="고객 분석"/>
+        <Crumb/>
+        <CustHead/>
+        <StatsRow/>
+
+        <div style={{padding:"14px 24px 0",display:"flex",alignItems:"center",gap:8}}>
+          <button className="page-subtab active">개요</button>
+          <div style={{flex:1}}/>
+          <div style={{display:"flex",background:"var(--surface)",border:"1px solid var(--border)",borderRadius:9,overflow:"hidden"}}>
+            <a style={{padding:"7px 13px",fontSize:12,color:"#fff",fontWeight:600,background:"var(--surface-3)"}} href="single-customer.html">단일 고객 보기</a>
+            <a style={{padding:"7px 13px",fontSize:12,color:"var(--text-3)",fontWeight:500}} href="segment.html">세그먼트 변화 보기</a>
+          </div>
+        </div>
+
+        <div className="content">
+          <div>
+            <ProfilePanel/>
+            <RiskPanel/>
+          </div>
+          <div>
+            <OverviewPane/>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+{% endverbatim %}
+</body>
+</html>

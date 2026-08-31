@@ -1,0 +1,588 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>K뷰티 CRM · 세그먼트 변화 보기</title>
+<meta name="viewport" content="width=1440" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="{% static 'assets/crm-shared.css' %}" />
+<style>
+  /* page header */
+  .page-head{padding:18px 24px 4px;display:flex;align-items:flex-end;gap:14px;}
+  .page-head h1{margin:0;font-size:22px;letter-spacing:-.02em;}
+  .page-head .sub{color:var(--text-3);font-size:12.5px;margin-top:4px;}
+  .page-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+  .period{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+  .period button{padding:7px 13px;font-size:12px;color:var(--text-3);font-weight:500;border-right:1px solid var(--border);}
+  .period button:last-child{border-right:0;}
+  .period button.on{background:var(--surface-3);color:#fff;font-weight:600;}
+
+  .toggle{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+  .toggle a{padding:7px 13px;font-size:12px;color:var(--text-3);font-weight:500;}
+  .toggle a.on{background:var(--surface-3);color:#fff;font-weight:600;}
+
+  .seg-grid-stats{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:14px;}
+  .sgs{padding:14px 16px;background:var(--bg-2);position:relative;}
+  .sgs .dot{position:absolute;left:16px;top:14px;width:8px;height:8px;border-radius:99px;}
+  .sgs .k{font-size:11.5px;color:var(--text-2);margin-bottom:5px;margin-left:16px;}
+  .sgs .v{font-size:18px;font-weight:700;letter-spacing:-.02em;}
+  .sgs .v small{color:var(--text-3);font-weight:500;font-size:11px;margin-left:2px;}
+  .sgs .d{font-size:11.5px;margin-top:2px;font-weight:600;}
+  .sgs .d.pos{color:var(--mint);}
+  .sgs .d.neg{color:#FF7A89;}
+  .sgs .d.neu{color:var(--text-3);}
+  .sgs.alert{background:linear-gradient(180deg,rgba(255,82,103,.08),var(--bg-2) 60%);}
+
+  /* main grid */
+  .content{display:grid;grid-template-columns:1fr 340px;gap:18px;padding:18px 24px 40px;flex:1;align-items:start;}
+
+  /* sankey */
+  .sankey-wrap{position:relative;padding:8px 16px 16px;}
+  .sankey-wrap svg{display:block;width:100%;height:auto;}
+  .sk-node-lab{font-size:11.5px;font-weight:600;fill:#fff;}
+  .sk-node-ct{font-size:10.5px;fill:var(--text-3);}
+  .sk-delta{font-size:10.5px;font-weight:600;}
+  .sk-delta.pos{fill:var(--mint);}
+  .sk-delta.neg{fill:#FF7A89;}
+  .ribbon{transition:.15s;cursor:pointer;}
+  .ribbon:hover{opacity:.85;}
+  .sankey-legend{display:flex;gap:14px;padding:0 16px 14px;font-size:11px;color:var(--text-3);align-items:center;flex-wrap:wrap;}
+  .sankey-legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle;}
+
+  /* key movements */
+  .mv-row{display:grid;grid-template-columns:14px 1fr 60px;gap:10px;padding:9px 0;border-bottom:1px dashed #1F2737;font-size:12.5px;align-items:center;}
+  .mv-row:last-child{border-bottom:0;}
+  .mv-row .pip{width:8px;height:8px;border-radius:99px;}
+  .mv-row .lab{color:var(--text-2);}
+  .mv-row .lab b{color:#fff;font-weight:600;}
+  .mv-row .lab .arrow{color:var(--text-4);margin:0 4px;}
+  .mv-row .ct{text-align:right;font-weight:700;color:#fff;}
+  .mv-row.bad .ct{color:#FF7A89;}
+  .mv-row.good .ct{color:var(--mint);}
+
+  /* trend chart */
+  .trend{padding:10px 16px 16px;}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:11.5px;color:var(--text-3);padding:0 16px 14px;}
+  .legend .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle;}
+
+  /* matrix table */
+  .mat{width:100%;border-collapse:collapse;font-size:12px;}
+  .mat th, .mat td{padding:8px 10px;text-align:right;}
+  .mat th{font-weight:500;color:var(--text-3);font-size:11px;border-bottom:1px solid var(--border);}
+  .mat td:first-child, .mat th:first-child{text-align:left;color:var(--text-2);font-weight:600;}
+  .mat td{border-bottom:1px dashed #1F2737;}
+  .mat tr:last-child td{border-bottom:0;}
+  .mat .cell{display:inline-block;padding:2px 7px;border-radius:5px;font-weight:600;color:var(--text-2);}
+  .mat .cell.zero{color:var(--text-4);font-weight:400;}
+  .mat .cell.hi-neg{background:rgba(255,82,103,.14);color:#FF7A89;}
+  .mat .cell.hi-pos{background:rgba(61,219,201,.14);color:var(--mint);}
+  .mat .diag{background:var(--surface-2);color:var(--text-4);border-radius:5px;}
+
+  /* alert card */
+  .alert-card{padding:14px 16px;border-radius:10px;border:1px solid rgba(255,82,103,.25);background:linear-gradient(180deg,rgba(255,82,103,.08),transparent 80%);margin-top:12px;}
+  .alert-card .ah{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#FF7A89;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
+  .alert-card h4{margin:0 0 4px;font-size:14px;}
+  .alert-card .desc{color:var(--text-3);font-size:12px;line-height:1.55;margin-bottom:10px;}
+  .alert-card .a{display:flex;gap:6px;}
+
+  /* drill list */
+  .drill-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed #1F2737;font-size:12.5px;}
+  .drill-row:last-child{border-bottom:0;}
+  .drill-row .id{font-family:"SF Mono",ui-monospace,monospace;color:var(--blue);font-size:11.5px;width:62px;}
+  .drill-row .nm{color:#fff;font-weight:500;flex:1;}
+  .drill-row .from{font-size:10.5px;color:var(--text-3);}
+  .drill-row .arr{color:var(--text-4);margin:0 4px;font-size:10px;}
+  .drill-row .to{font-size:10.5px;color:#FF7A89;font-weight:600;}
+  .drill-row .amt{color:var(--text-3);font-size:11px;text-align:right;width:80px;}
+
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react" src="{% static 'assets/crm-chrome.jsx' %}"></script>
+{% verbatim %}
+<script type="text/babel" data-presets="react">
+const { useState, useMemo } = React;
+
+/* ---------- segment data (last 30 days) ---------- */
+const SEGMENTS = [
+  { k:"new",     lab:"신규",     col:"#4A9EFF", start:320,  end:245,  desc:"가입 30일 이내" },
+  { k:"active",  lab:"활성",     col:"#3DDBC9", start:1240, end:1180, desc:"최근 90일 구매" },
+  { k:"loyal",   lab:"충성",     col:"#F5C518", start:820,  end:730,  desc:"3회 이상 재구매" },
+  { k:"vip",     lab:"VIP",     col:"#FF9D2E", start:180,  end:165,  desc:"연 ₩500K+" },
+  { k:"dormant", lab:"휴면",     col:"#7A8499", start:450,  end:510,  desc:"90~180일 미구매" },
+  { k:"risk",    lab:"이탈위험", col:"#FF5267", start:31,   end:43,   desc:"AI 스코어 70+" },
+  { k:"churn",   lab:"이탈",     col:"#3A4252", start:95,   end:175,  desc:"180일+ 미구매" },
+];
+
+const FLOWS = [
+  // from, to, n
+  { from:"new",     to:"active",  n:170 },
+  { from:"new",     to:"dormant", n:55  },
+  { from:"new",     to:"churn",   n:90  },
+  { from:"active",  to:"loyal",   n:90  },
+  { from:"active",  to:"dormant", n:130 },
+  { from:"active",  to:"risk",    n:6   },
+  { from:"loyal",   to:"vip",     n:28  },
+  { from:"loyal",   to:"active",  n:42  },
+  { from:"loyal",   to:"dormant", n:32  },
+  { from:"loyal",   to:"risk",    n:16  },
+  { from:"vip",     to:"loyal",   n:14  },
+  { from:"vip",     to:"risk",    n:7   },
+  { from:"dormant", to:"active",  n:38  },
+  { from:"dormant", to:"risk",    n:14  },
+  { from:"dormant", to:"churn",   n:55  },
+  { from:"risk",    to:"churn",   n:35  },
+  { from:"risk",    to:"active",  n:11  },
+];
+
+const KEY_MOVES = [
+  { from:"loyal",   to:"risk",   n:16, kind:"bad",  flag:"가장 큰 손실" },
+  { from:"dormant", to:"risk",   n:14, kind:"bad",  flag:"" },
+  { from:"risk",    to:"churn",  n:35, kind:"bad",  flag:"" },
+  { from:"vip",     to:"risk",   n:7,  kind:"bad",  flag:"VIP 이탈 경보" },
+  { from:"risk",    to:"active", n:11, kind:"good", flag:"AI 액션 효과" },
+  { from:"loyal",   to:"vip",    n:28, kind:"good", flag:"" },
+  { from:"new",     to:"active", n:170,kind:"good", flag:"" },
+];
+
+const DRILL = [
+  { id:"CUS_0042", nm:"고객_0042", from:"충성", to:"이탈위험", amt:"₩127,450" },
+  { id:"CUS_0108", nm:"고객_0108", from:"활성", to:"이탈위험", amt:"₩89,200" },
+  { id:"CUS_0231", nm:"고객_0231", from:"VIP",  to:"이탈위험", amt:"₩203,800" },
+  { id:"CUS_0077", nm:"고객_0077", from:"휴면", to:"이탈위험", amt:"₩56,000" },
+  { id:"CUS_0319", nm:"고객_0319", from:"충성", to:"이탈위험", amt:"₩174,300" },
+  { id:"CUS_0454", nm:"고객_0454", from:"휴면", to:"이탈위험", amt:"₩42,100" },
+];
+
+const segByKey = Object.fromEntries(SEGMENTS.map(s=>[s.k,s]));
+
+/* ---------- Sankey computation ---------- */
+function buildSankey(segments, flows, h=560, gap=14){
+  const totalStart = segments.reduce((s,n)=> s+n.start, 0);
+  const totalEnd   = segments.reduce((s,n)=> s+n.end, 0);
+  const usable = h - gap*(segments.length-1);
+  // Scale based on max side
+  const scale = usable / Math.max(totalStart, totalEnd);
+  // Apply min heights
+  const MIN = 18;
+  const heights = segments.map(s=> Math.max(s.start*scale, MIN));
+  const heightsEnd = segments.map(s=> Math.max(s.end*scale, MIN));
+  // y positions
+  const ys = [];
+  let y = 0;
+  segments.forEach((s,i)=>{
+    ys.push({top:y, bottom:y+heights[i], height:heights[i], mid:y+heights[i]/2});
+    y += heights[i]+gap;
+  });
+  const yTotal = y - gap;
+  const ysEnd = [];
+  let y2 = 0;
+  segments.forEach((s,i)=>{
+    ysEnd.push({top:y2, bottom:y2+heightsEnd[i], height:heightsEnd[i], mid:y2+heightsEnd[i]/2});
+    y2 += heightsEnd[i]+gap;
+  });
+  // outgoing/incoming cursor per node
+  const outCur = {}, inCur = {};
+  segments.forEach((s,i)=>{ outCur[s.k] = ys[i].top; inCur[s.k] = ysEnd[i].top; });
+  // each ribbon - sort flows by source segment order so they stack nicely
+  const sortedFlows = [...flows].sort((a,b)=>{
+    const ai = segments.findIndex(s=>s.k===a.from);
+    const bi = segments.findIndex(s=>s.k===b.from);
+    if (ai !== bi) return ai-bi;
+    // by destination order
+    return segments.findIndex(s=>s.k===a.to) - segments.findIndex(s=>s.k===b.to);
+  });
+  const ribbons = sortedFlows.map(f=>{
+    const wOut = f.n * scale;
+    const wIn  = f.n * scale;
+    const y1Top = outCur[f.from];
+    const y1Bot = y1Top + wOut;
+    outCur[f.from] = y1Bot;
+    return { f, y1Top, y1Bot, y2Top:null, y2Bot:null };
+  });
+  // For incoming, we need to sort flows by SOURCE order to keep ribbon ordering visually clean
+  // Currently ribbons array is already sorted by source. For incoming side, we want flows arriving
+  // at each target sorted by source order. We process in same iteration but use a second sort.
+  // Build incoming groups
+  const byTarget = {};
+  ribbons.forEach((r,i)=>{
+    const t = r.f.to;
+    (byTarget[t] = byTarget[t] || []).push(i);
+  });
+  Object.keys(byTarget).forEach(t=>{
+    byTarget[t].forEach(idx=>{
+      const r = ribbons[idx];
+      const wIn = r.f.n * scale;
+      r.y2Top = inCur[t];
+      r.y2Bot = r.y2Top + wIn;
+      inCur[t] = r.y2Bot;
+    });
+  });
+  return { ys, ysEnd, ribbons, totalHeight: Math.max(y-gap, y2-gap), heights, heightsEnd };
+}
+
+/* ---------- Sankey component ---------- */
+function Sankey(){
+  const [hover, setHover] = useState(null);
+  const W = 980, H = 600;
+  const PAD_L = 110, PAD_R = 110;
+  const NODE_W = 12;
+  const innerW = W - PAD_L - PAD_R;
+  const layout = useMemo(()=> buildSankey(SEGMENTS, FLOWS, H-40, 14), []);
+
+  const xL = PAD_L;
+  const xR = W - PAD_R - NODE_W;
+
+  // build ribbon paths
+  const rib = layout.ribbons.map((r,i)=>{
+    const src = segByKey[r.f.from];
+    const x1 = xL+NODE_W, x2 = xR;
+    const cx1 = x1 + innerW*0.4, cx2 = x2 - innerW*0.4;
+    const d = `M ${x1} ${r.y1Top} C ${cx1} ${r.y1Top}, ${cx2} ${r.y2Top}, ${x2} ${r.y2Top} L ${x2} ${r.y2Bot} C ${cx2} ${r.y2Bot}, ${cx1} ${r.y1Bot}, ${x1} ${r.y1Bot} Z`;
+    const active = hover && (hover.from===r.f.from && hover.to===r.f.to);
+    const dim = hover && !active;
+    return (
+      <path key={i} d={d} fill={src.col}
+        opacity={dim ? 0.08 : (active ? 0.7 : 0.32)}
+        className="ribbon"
+        onMouseEnter={()=> setHover({from:r.f.from, to:r.f.to})}
+        onMouseLeave={()=> setHover(null)}
+      />
+    );
+  });
+
+  // delta arrows
+  const deltaText = (s) => {
+    const d = s.end - s.start;
+    if (d === 0) return "±0";
+    return (d>0?"+":"")+d;
+  };
+  const deltaCls = (s) => {
+    const d = s.end - s.start;
+    if (s.k === "risk" || s.k === "churn") return d > 0 ? "neg" : "pos";
+    return d >= 0 ? "pos" : "neg";
+  };
+
+  return (
+    <div className="panel">
+      <div className="panel-h">
+        <h3>세그먼트 전환 흐름 (최근 30일)</h3>
+        <div className="row">
+          <div className="sub-tabs">
+            <button className="sub-tab">7일</button>
+            <button className="sub-tab active">30일</button>
+            <button className="sub-tab">분기</button>
+            <button className="sub-tab">1년</button>
+          </div>
+          <button className="btn sm ghost"><span>{I.export_}</span>내보내기</button>
+        </div>
+      </div>
+
+      <div className="sankey-wrap">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet">
+          <g transform={`translate(0, 20)`}>
+            {/* labels — top headers */}
+            <text x={xL+NODE_W/2} y={-4} textAnchor="middle" fontSize="10.5" fill="#7A8499" letterSpacing=".08em">시작 (3,136명)</text>
+            <text x={xR+NODE_W/2} y={-4} textAnchor="middle" fontSize="10.5" fill="#7A8499" letterSpacing=".08em">현재 (3,048명)</text>
+
+            {/* ribbons first (underneath) */}
+            {rib}
+
+            {/* left nodes */}
+            {SEGMENTS.map((s,i)=>{
+              const yy = layout.ys[i];
+              return (
+                <g key={"l"+i}>
+                  <rect x={xL} y={yy.top} width={NODE_W} height={yy.height} fill={s.col} rx="2"/>
+                  <text x={xL-10} y={yy.mid+4} textAnchor="end" className="sk-node-lab">{s.lab}</text>
+                  <text x={xL-10} y={yy.mid+18} textAnchor="end" className="sk-node-ct tnum">{s.start.toLocaleString()}명</text>
+                </g>
+              );
+            })}
+
+            {/* right nodes */}
+            {SEGMENTS.map((s,i)=>{
+              const yy = layout.ysEnd[i];
+              return (
+                <g key={"r"+i}>
+                  <rect x={xR} y={yy.top} width={NODE_W} height={yy.height} fill={s.col} rx="2"/>
+                  <text x={xR+NODE_W+10} y={yy.mid+4} className="sk-node-lab">{s.lab}</text>
+                  <text x={xR+NODE_W+10} y={yy.mid+18} className="sk-node-ct tnum">{s.end.toLocaleString()}명</text>
+                  <text x={xR+NODE_W+10} y={yy.mid+32} className={"sk-delta "+deltaCls(s)}>{deltaText(s)}</text>
+                </g>
+              );
+            })}
+          </g>
+        </svg>
+      </div>
+
+      <div className="sankey-legend">
+        <span>리본 위에 마우스를 올리면 전환량을 강조합니다.</span>
+        <span style={{marginLeft:"auto",color:"var(--text-4)"}}>※ 같은 세그먼트 유지(stay)는 시각화에서 생략 · 위 7개 세그먼트는 누적 100%가 아님</span>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- 12-month stacked area ---------- */
+function StackedTrend(){
+  /* 12 months of segment counts (synthetic) */
+  const data = [
+    { m:"2025-05", new:280, active:1100, loyal:760, vip:160, dormant:340, risk:18, churn:75 },
+    { m:"2025-06", new:300, active:1140, loyal:780, vip:165, dormant:360, risk:21, churn:78 },
+    { m:"2025-07", new:310, active:1180, loyal:790, vip:170, dormant:380, risk:22, churn:82 },
+    { m:"2025-08", new:300, active:1200, loyal:800, vip:175, dormant:400, risk:23, churn:85 },
+    { m:"2025-09", new:315, active:1220, loyal:810, vip:178, dormant:420, risk:25, churn:88 },
+    { m:"2025-10", new:325, active:1240, loyal:815, vip:180, dormant:435, risk:27, churn:92 },
+    { m:"2025-11", new:320, active:1250, loyal:820, vip:180, dormant:440, risk:28, churn:94 },
+    { m:"2025-12", new:330, active:1245, loyal:822, vip:182, dormant:445, risk:29, churn:96 },
+    { m:"2026-01", new:340, active:1238, loyal:822, vip:182, dormant:448, risk:30, churn:120 },
+    { m:"2026-02", new:330, active:1230, loyal:820, vip:181, dormant:455, risk:30, churn:140 },
+    { m:"2026-03", new:325, active:1210, loyal:810, vip:180, dormant:475, risk:35, churn:158 },
+    { m:"2026-04", new:245, active:1180, loyal:730, vip:165, dormant:510, risk:43, churn:175 },
+  ];
+  const keys = ["churn","risk","dormant","vip","loyal","active","new"];
+  const W = 700, H = 220, padL = 36, padB = 22, padT = 6, padR = 8;
+  const innerW = W - padL - padR, innerH = H - padB - padT;
+  const max = Math.max(...data.map(d => keys.reduce((s,k)=>s+d[k],0)));
+  const xStep = innerW / (data.length-1);
+
+  // For each layer, build a stacked area path
+  const yScale = v => innerH - (v/max)*innerH + padT;
+  const layers = keys.map((k,li)=>{
+    const top = data.map((d,i)=>{
+      const cumTop = keys.slice(0,li+1).reduce((s,kk)=>s+d[kk],0);
+      return [padL + i*xStep, yScale(cumTop)];
+    });
+    const bot = data.map((d,i)=>{
+      const cumBot = keys.slice(0,li).reduce((s,kk)=>s+d[kk],0);
+      return [padL + i*xStep, yScale(cumBot)];
+    });
+    const pathTop = top.map((p,i)=> (i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+    const pathBot = bot.slice().reverse().map(p=> "L"+p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ");
+    return { k, d: pathTop + " " + pathBot + " Z", color: segByKey[k].col };
+  });
+
+  return (
+    <div className="panel">
+      <div className="panel-h">
+        <h3>세그먼트 크기 추이 (최근 12개월)</h3>
+        <div className="sub-tabs">
+          <button className="sub-tab">절대값</button>
+          <button className="sub-tab active">스택</button>
+          <button className="sub-tab">비율</button>
+        </div>
+      </div>
+      <div className="trend">
+        <svg viewBox={`0 0 ${W} ${H}`} width="100%" height={H} preserveAspectRatio="none">
+          {/* y grid */}
+          {[0.25,0.5,0.75,1].map((p,i)=>(
+            <line key={i} x1={padL} x2={W-padR} y1={padT + innerH*(1-p)} y2={padT + innerH*(1-p)} stroke="#1F2737" strokeDasharray="2 4"/>
+          ))}
+          {layers.map(l=> <path key={l.k} d={l.d} fill={l.color} opacity="0.85"/>)}
+          {/* x axis labels */}
+          {data.map((d,i)=>(
+            i%2===0 && <text key={i} x={padL + i*xStep} y={H-6} textAnchor="middle" fontSize="9.5" fill="#5A6478" className="tnum">{d.m.slice(5)}</text>
+          ))}
+          {/* y axis labels */}
+          {[0,0.5,1].map((p,i)=>(
+            <text key={i} x={padL-6} y={padT + innerH*(1-p) + 3} textAnchor="end" fontSize="9.5" fill="#5A6478" className="tnum">{Math.round(max*p).toLocaleString()}</text>
+          ))}
+        </svg>
+      </div>
+      <div className="legend">
+        {keys.slice().reverse().map(k=>(
+          <span key={k}><span className="sw" style={{background:segByKey[k].col}}/>{segByKey[k].lab}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- transition matrix ---------- */
+function Matrix(){
+  // build full matrix from FLOWS (out: from → to)
+  const m = {};
+  SEGMENTS.forEach(s=> m[s.k] = {});
+  FLOWS.forEach(f=> m[f.from][f.to] = f.n);
+
+  const cellCls = (k,v) => {
+    if (!v) return "cell zero";
+    // big negative direction (going to risk/churn) gets red
+    if ((k==="risk" || k==="churn") && v>=10) return "cell hi-neg";
+    if (v>=80) return "cell hi-pos";
+    return "cell";
+  };
+
+  return (
+    <div className="panel">
+      <div className="panel-h">
+        <h3>전환 매트릭스</h3>
+        <span className="more">행 → 열 · 30일</span>
+      </div>
+      <div className="panel-b">
+        <table className="mat tnum">
+          <thead>
+            <tr>
+              <th>출발 ↓ \ 도착 →</th>
+              {SEGMENTS.map(s=> <th key={s.k}>{s.lab}</th>)}
+              <th style={{color:"var(--text-2)"}}>유지</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SEGMENTS.map(srow=>(
+              <tr key={srow.k}>
+                <td>{srow.lab}</td>
+                {SEGMENTS.map(scol=>{
+                  if (srow.k === scol.k) return <td key={scol.k}><span className="diag">—</span></td>;
+                  const v = m[srow.k][scol.k];
+                  return <td key={scol.k}><span className={cellCls(scol.k, v)}>{v||"0"}</span></td>;
+                })}
+                <td>
+                  <span className="cell">
+                    {(srow.start - Object.values(m[srow.k]).reduce((s,n)=>s+n,0)).toLocaleString()}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- App ---------- */
+function App(){
+  return (
+    <div className="app" data-screen-label="02 세그먼트 변화 보기">
+      <Sidebar active="customer"/>
+      <div className="main">
+        <TopBar/>
+        <Tabs active="고객 분석"/>
+
+        <div className="crumb">
+          <a href="single-customer.html">고객 분석</a>
+          <span>›</span>
+          <span className="here">세그먼트 변화 보기</span>
+        </div>
+
+        <div className="page-head">
+          <div>
+            <h1>세그먼트 변화 보기</h1>
+            <div className="sub">2026-03-20 ~ 2026-04-19 · 전체 고객 <b style={{color:"var(--text-2)"}}>3,048명</b> · 활성 브랜드 <b style={{color:"#FF7AA0"}}>롬앤</b></div>
+          </div>
+          <div className="right">
+            <div className="period">
+              <button>7일</button>
+              <button className="on">30일</button>
+              <button>분기</button>
+              <button>1년</button>
+              <button>커스텀</button>
+            </div>
+            <button className="btn sm"><span>{I.export_}</span>리포트</button>
+            <div className="toggle">
+              <a href="single-customer.html">단일 고객 보기</a>
+              <a className="on" href="segment.html">세그먼트 변화 보기</a>
+            </div>
+          </div>
+        </div>
+
+        <div className="seg-grid-stats">
+          {SEGMENTS.map(s=>{
+            const d = s.end - s.start;
+            const bad = (s.k==="risk" || s.k==="churn");
+            const cls = d===0 ? "neu" : (bad ? (d>0?"neg":"pos") : (d>=0?"pos":"neg"));
+            return (
+              <div key={s.k} className={"sgs"+(s.k==="risk"?" alert":"")}>
+                <span className="dot" style={{background:s.col}}/>
+                <div className="k">{s.lab}</div>
+                <div className="v tnum">{s.end.toLocaleString()}<small>명</small></div>
+                <div className={"d "+cls}>{d>0?"▲ +":d<0?"▼ ":"± "}{Math.abs(d)}</div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="content">
+          <div>
+            <Sankey/>
+            <div style={{marginTop:18}}><StackedTrend/></div>
+            <div style={{marginTop:18}}><Matrix/></div>
+          </div>
+
+          <div>
+            {/* alert */}
+            <div className="panel">
+              <div className="panel-h"><h3>이번 기간 핵심</h3></div>
+              <div className="panel-b">
+                <div className="alert-card">
+                  <div className="ah">⚠ 이탈위험 경보</div>
+                  <h4>이탈위험 +12명, 그중 7명이 충성·VIP 출신</h4>
+                  <div className="desc">고가치 고객의 위험 진입이 최근 3개월 평균(3명/30일) 대비 2.3× 증가. AI 모델은 무드크림 재출시 직후 가격 인상 영향으로 추정합니다.</div>
+                  <div className="a">
+                    <button className="btn sm">AI 추천 보기</button>
+                    <button className="btn primary sm">7명 일괄 액션</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="panel" style={{marginTop:14}}>
+              <div className="panel-h"><h3>주요 이동</h3><span className="more">최근 30일</span></div>
+              <div className="panel-b">
+                {KEY_MOVES.map((m,i)=>{
+                  const fromS = segByKey[m.from], toS = segByKey[m.to];
+                  return (
+                    <div key={i} className={"mv-row "+m.kind}>
+                      <span className="pip" style={{background:toS.col}}/>
+                      <div className="lab">
+                        <b>{fromS.lab}</b><span className="arrow">→</span><b>{toS.lab}</b>
+                        {m.flag && <div style={{fontSize:10.5,color:"var(--text-4)",marginTop:2}}>{m.flag}</div>}
+                      </div>
+                      <div className="ct tnum">{m.kind==="bad"?"+":""}{m.n}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="panel" style={{marginTop:14}}>
+              <div className="panel-h">
+                <h3>이탈위험 신규 진입자</h3>
+                <a className="more" href="single-customer.html" style={{color:"var(--blue)"}}>전체 12명 →</a>
+              </div>
+              <div className="panel-b">
+                {DRILL.map(d=>(
+                  <a className="drill-row" key={d.id} href="single-customer.html" style={{cursor:"pointer"}}>
+                    <span className="id">{d.id}</span>
+                    <div className="nm">{d.nm}
+                      <div style={{fontSize:10.5,color:"var(--text-3)",fontWeight:400,marginTop:2}}>
+                        <span className="from">{d.from}</span><span className="arr">→</span><span className="to">{d.to}</span>
+                      </div>
+                    </div>
+                    <div className="amt tnum">{d.amt}</div>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+{% endverbatim %}
+</body>
+</html>

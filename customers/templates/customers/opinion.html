@@ -1,0 +1,548 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>K뷰티 CRM · 여론 분석</title>
+<meta name="viewport" content="width=1440" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="{% static 'assets/crm-shared.css' %}" />
+<style>
+  .page-head{padding:18px 24px 4px;display:flex;align-items:flex-end;gap:14px;}
+  .page-head h1{margin:0;font-size:22px;letter-spacing:-.02em;}
+  .page-head .sub{color:var(--text-3);font-size:12.5px;margin-top:4px;}
+  .page-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+  .period{display:flex;background:var(--surface);border:1px solid var(--border);border-radius:9px;overflow:hidden;}
+  .period button{padding:7px 13px;font-size:12px;color:var(--text-3);font-weight:500;border-right:1px solid var(--border);}
+  .period button:last-child{border-right:0;}
+  .period button.on{background:var(--surface-3);color:#fff;font-weight:600;}
+
+  .src-chips{display:flex;flex-wrap:wrap;gap:6px;padding:14px 24px 0;}
+  .src-chips .chip-src{padding:5px 11px;border-radius:7px;font-size:12px;color:var(--text-3);font-weight:500;background:var(--surface);border:1px solid var(--border);}
+  .src-chips .chip-src.on{color:#fff;background:var(--surface-3);border-color:var(--border-2);font-weight:600;}
+  .src-chips .chip-src .ct{margin-left:6px;color:var(--text-4);font-size:11px;}
+  .src-chips .chip-src.on .ct{color:var(--text-2);}
+
+  .content{padding:18px 24px 40px;display:grid;grid-template-columns:1fr 360px;gap:18px;align-items:start;}
+
+  /* stats row — 3 items */
+  .stats-row{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin-top:14px;}
+  .sr{padding:14px 18px;background:var(--bg-2);}
+  .sr .k{font-size:11.5px;color:var(--text-3);margin-bottom:5px;}
+  .sr .v{font-size:22px;font-weight:700;letter-spacing:-.02em;}
+  .sr .v small{font-size:11.5px;font-weight:500;color:var(--text-3);margin-left:3px;}
+  .sr .d{font-size:11.5px;margin-top:2px;color:var(--text-3);}
+  .sr .d.pos{color:var(--mint);}
+  .sr .d.neg{color:#FF7A89;}
+  .sr.hi{background:linear-gradient(180deg,rgba(61,219,201,.06),var(--bg-2) 80%);}
+
+  /* volume bar chart */
+  .chart{padding:8px 16px 14px;}
+  .chart svg{display:block;width:100%;height:auto;}
+
+  /* topics list */
+  .topic-row{display:grid;grid-template-columns:160px 1fr 60px 60px;gap:10px;padding:10px 0;border-bottom:1px dashed #1F2737;font-size:12.5px;align-items:center;}
+  .topic-row:last-child{border-bottom:0;}
+  .topic-row .nm{color:#fff;font-weight:500;}
+  .topic-row .nm small{display:block;color:var(--text-3);font-weight:400;font-size:11px;margin-top:2px;}
+  .topic-bar{height:18px;border-radius:5px;display:flex;overflow:hidden;background:var(--surface-2);}
+  .topic-bar .p{background:var(--mint);}
+  .topic-bar .n{background:#FF5267;}
+  .topic-bar .u{background:#5A6478;}
+  .topic-row .ct{text-align:right;color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums;}
+  .topic-row .delta{text-align:right;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .topic-row .delta.pos{color:var(--mint);}
+  .topic-row .delta.neg{color:#FF7A89;}
+
+  /* keywords */
+  .kw-grid{display:flex;flex-wrap:wrap;gap:6px;padding:6px 16px 14px;align-items:center;}
+  .kw-tag{padding:5px 11px;border-radius:99px;font-weight:600;letter-spacing:-.005em;border:1px solid var(--border-2);background:var(--surface-2);color:var(--text-2);transition:.15s;}
+  .kw-tag.pos{color:#5EE6D2;border-color:rgba(61,219,201,.3);background:rgba(61,219,201,.07);}
+  .kw-tag.neg{color:#FF8FA0;border-color:rgba(255,82,103,.25);background:rgba(255,82,103,.07);}
+  .kw-tag .ct{margin-left:6px;color:var(--text-4);font-size:11px;font-weight:500;}
+  .kw-tag.pos .ct{color:rgba(94,230,210,.6);}
+  .kw-tag.neg .ct{color:rgba(255,143,160,.6);}
+
+  /* alerts */
+  .alert-card{padding:14px;border-radius:10px;border:1px solid rgba(255,82,103,.22);background:linear-gradient(180deg,rgba(255,82,103,.08),transparent 80%);margin-bottom:10px;}
+  .alert-card.warn{border-color:rgba(245,197,24,.22);background:linear-gradient(180deg,rgba(245,197,24,.06),transparent 80%);}
+  .alert-card .ah{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:#FF7A89;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
+  .alert-card.warn .ah{color:#F5C518;}
+  .alert-card h4{margin:0 0 4px;font-size:13.5px;letter-spacing:-.01em;}
+  .alert-card .desc{color:var(--text-3);font-size:12px;line-height:1.55;margin-bottom:10px;}
+  .alert-card .meta{font-size:10.5px;color:var(--text-4);}
+  .alert-card .a{display:flex;gap:6px;margin-top:8px;}
+
+  /* mentions feed */
+  .mention{display:grid;grid-template-columns:28px 1fr auto;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border);align-items:flex-start;}
+  .mention:last-child{border-bottom:0;}
+  .mention:hover{background:var(--bg-2);}
+  .m-icon{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;}
+  .m-icon.youtube{background:#FF0000;color:#fff;}
+  .m-body{font-size:12.5px;line-height:1.55;}
+  .m-body .who{color:#fff;font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:6px;}
+  .m-body .who .src{color:var(--text-3);font-weight:400;font-size:11px;}
+  .m-body .txt{color:var(--text-2);margin-top:3px;}
+  .m-body .meta{margin-top:4px;color:var(--text-4);font-size:10.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+  .m-body .meta .tag{padding:1px 7px;border-radius:5px;background:var(--surface-2);color:var(--text-2);font-size:10.5px;}
+  .m-emo{padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600;align-self:center;}
+  .m-emo.pos{background:var(--mint-soft);color:var(--mint);}
+  .m-emo.neg{background:var(--red-soft);color:#FF7A89;}
+  .m-emo.neu{background:var(--surface-2);color:var(--text-3);}
+
+  .ai-insight{padding:14px;border-radius:10px;border:1px solid var(--border-2);background:linear-gradient(180deg,rgba(159,124,255,.08),transparent 70%);}
+  .ai-insight .ah{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--violet);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
+  .ai-insight h4{margin:0 0 6px;font-size:13.5px;}
+  .ai-insight .desc{font-size:12px;color:var(--text-3);line-height:1.6;margin-bottom:10px;}
+
+  /* 키워드 수집 관리 패널 */
+  .kw-input-row{display:flex;gap:8px;padding:14px 16px;border-bottom:1px solid var(--border);}
+  .kw-input-row input{flex:1;padding:8px 12px;border-radius:8px;border:1px solid var(--border-2);background:var(--surface-2);color:#fff;font-size:13px;font-family:inherit;outline:none;}
+  .kw-input-row input:focus{border-color:var(--violet);}
+  .kw-input-row input::placeholder{color:var(--text-4);}
+  .kw-list{padding:8px 16px;display:flex;flex-wrap:wrap;gap:6px;min-height:40px;}
+  .kw-item{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:99px;background:var(--surface-2);border:1px solid var(--border-2);font-size:12px;color:var(--text-2);}
+  .kw-item .del{cursor:pointer;color:var(--text-4);font-size:14px;line-height:1;padding:0 2px;}
+  .kw-item .del:hover{color:#FF7A89;}
+  .collect-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .collect-status{font-size:11.5px;color:var(--text-3);flex:1;}
+  .collect-status.running{color:var(--mint);}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react" src="{% static 'assets/crm-chrome.jsx' %}"></script>
+{% verbatim %}
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+/* ---- 유튜브 전용 데이터 ---- */
+const YOUTUBE_SOURCE = { k:"youtube", nm:"유튜브", ct:341, p:68, n:18, u:14 };
+
+const KEYWORDS = [
+  { k:"무드크림 #03",  ct:284, t:"pos", sz:1.9 },
+  { k:"발색",          ct:241, t:"pos", sz:1.7 },
+  { k:"인생템",        ct:198, t:"pos", sz:1.5 },
+  { k:"가격 인상",     ct:172, t:"neg", sz:1.5 },
+  { k:"한정판",        ct:148, t:"pos", sz:1.35 },
+  { k:"부드러움",      ct:127, t:"pos", sz:1.25 },
+  { k:"갈라짐",        ct:108, t:"neg", sz:1.2 },
+  { k:"재구매",        ct:96,  t:"pos", sz:1.1 },
+  { k:"가성비",        ct:88,  t:"pos", sz:1.05 },
+  { k:"트러블",        ct:79,  t:"neg", sz:1.0 },
+  { k:"신컬러",        ct:73,  t:"neu", sz:1.0 },
+  { k:"단종",          ct:64,  t:"neg", sz:.95 },
+  { k:"립",            ct:212, t:"neu", sz:1.5 },
+  { k:"토너",          ct:154, t:"neu", sz:1.25 },
+  { k:"클렌징",        ct:91,  t:"neu", sz:1.0 },
+  { k:"꿀조합",        ct:58,  t:"pos", sz:0.95 },
+  { k:"세일",          ct:52,  t:"neu", sz:0.9 },
+  { k:"끈적임",        ct:48,  t:"neg", sz:0.9 },
+];
+
+const TOPICS = [
+  { nm:"무드크림 #03", sub:"신컬러 출시 · 4월", ct:412, p:78, n:14, u:8,  delta:+34 },
+  { nm:"가격 인상",     sub:"전 제품 평균 +8%", ct:286, p:11, n:75, u:14, delta:+248 },
+  { nm:"한정판 박스",   sub:"VIP 멤버 전용",    ct:182, p:71, n:12, u:17, delta:+22 },
+  { nm:"립 #스테인",    sub:"인플루언서 추천",   ct:154, p:84, n:6,  u:10, delta:+18 },
+  { nm:"제로 모공 토너", sub:"클래식 라인",      ct:128, p:62, n:21, u:17, delta:-6 },
+  { nm:"단종 루머",      sub:"#15 컬러",        ct:71,  p:6,  n:81, u:13, delta:+71 },
+  { nm:"멤버십 혜택",    sub:"적립률 변경",      ct:64,  p:34, n:48, u:18, delta:+12 },
+];
+
+const ALERTS = [
+  { kind:"red",  ah:"⚠ 부정 멘션 급증", t:"가격 인상 발표 후 부정 멘션 3.2× 증가", d:"4/15 ~ 4/17 사흘간 \"가격 인상\" 키워드 부정 댓글 집중 발생.", meta:"발생 17시간 전 · 도달 12.4만" },
+  { kind:"red",  ah:"⚠ 인플루언서 부정 리뷰", t:"@beautyseoul 유튜브 \"무드크림 #03 솔직 후기\"", d:"구독자 82만 채널 · 부정 시각 6:42. 영상 내 \"트러블\" 언급 4회. 댓글 정서 -0.42.", meta:"6시간 전 · 조회 47.2K" },
+  { kind:"warn", ah:"○ 트렌딩 토픽", t:"\"단종\" 키워드 유튜브 댓글 급증", d:"#15 컬러 단종 루머 시작. 공식 대응 부재 시 부정 확산 우려.", meta:"3시간 전 · 댓글 71건" },
+];
+
+/* 유튜브 전용 멘션 */
+const MENTIONS = [
+  { src:"youtube", who:"@beautyseoul", txt:"무드크림 #03 솔직 후기 - 발색은 인정인데 트러블 있는 분들은 신중하세요. 갈라짐도 좀 있고…", e:"neg", meta:["구독자 82만","조회 47.2K","좋아요 1.2K"], time:"6시간 전" },
+  { src:"youtube", who:"@minji_beauty_log", txt:"롬앤 무드크림 #03 솔직 리뷰 발색 너무 예뻐요 ㅠㅠ 가격이 좀 올랐지만 이건 계속 살 거 같음", e:"pos", meta:["구독자 3.4만","조회 8.2K","좋아요 320"], time:"1일 전" },
+  { src:"youtube", who:"@kbeauty_daily", txt:"롬앤 신상 하울 | 립 라인 총정리 - 이번에 나온 #03 더스티 진짜 가을 감성 제대로임", e:"pos", meta:["구독자 12만","조회 22.1K","좋아요 780"], time:"2일 전" },
+  { src:"youtube", who:"@skincare_real", txt:"솔직히 가격 인상 폭이 너무 크지 않나요? 같은 제품인데 8% 올랐어요… 대안 추천해주세요", e:"neg", meta:["구독자 5.2만","조회 15.8K","댓글 142"], time:"3일 전" },
+];
+
+/* ---- 멘션 볼륨 차트 (유튜브 전용) ---- */
+// ── 키워드 수집 관리 패널 ──────────────────────────────
+function KeywordCollectPanel() {
+  const [keywords, setKeywords] = useState([]);
+  const [input,    setInput]    = useState('');
+  const [status,   setStatus]   = useState({ running: false, message: '대기 중' });
+  const [error,    setError]    = useState('');
+  const pollRef = useRef(null);
+
+  useEffect(() => {
+    fetch('/api/social/keywords/config/')
+      .then(r => r.json())
+      .then(setKeywords)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (status.running) {
+      pollRef.current = setInterval(() => {
+        fetch('/api/social/collect/')
+          .then(r => r.json())
+          .then(s => {
+            setStatus(s);
+            if (!s.running) clearInterval(pollRef.current);
+          });
+      }, 2000);
+    }
+    return () => clearInterval(pollRef.current);
+  }, [status.running]);
+
+  function addKeyword() {
+    const kw = input.trim();
+    if (!kw) return;
+    setError('');
+    fetch('/api/social/keywords/config/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ keyword: kw }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { setError(data.error); return; }
+        setKeywords(prev => [...prev, data]);
+        setInput('');
+      });
+  }
+
+  function deleteKeyword(id) {
+    fetch(`/api/social/keywords/config/${id}/`, {
+      method: 'DELETE',
+      headers: { 'X-CSRFToken': getCookie('csrftoken') },
+    }).then(() => setKeywords(prev => prev.filter(k => k.id !== id)));
+  }
+
+  function startCollect() {
+    setError('');
+    fetch('/api/social/collect/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+      body: JSON.stringify({ max_videos: 5, max_pages: 3 }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        if (data.error) { setError(data.error); return; }
+        setStatus({ running: true, message: '수집 중...' });
+      });
+  }
+
+  function getCookie(name) {
+    const v = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+    return v ? v[2] : '';
+  }
+
+  return (
+    <div className="panel">
+      <div className="panel-h">
+        <h3>키워드 수집 관리</h3>
+        <span className="more">{keywords.length}개 등록</span>
+      </div>
+      <div className="kw-input-row">
+        <input
+          placeholder="수집할 키워드 입력 (예: 롬앤 무드크림)"
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && addKeyword()}
+        />
+        <button className="btn sm primary" onClick={addKeyword}>+ 추가</button>
+      </div>
+      {error && <div style={{padding:'6px 16px',fontSize:12,color:'#FF7A89'}}>{error}</div>}
+      <div className="kw-list">
+        {keywords.length === 0
+          ? <span style={{fontSize:12,color:'var(--text-4)'}}>등록된 키워드 없음</span>
+          : keywords.map(kw => (
+              <div className="kw-item" key={kw.id}>
+                {kw.keyword}
+                <span className="del" onClick={() => deleteKeyword(kw.id)}>×</span>
+              </div>
+            ))
+        }
+      </div>
+      <div className="collect-foot">
+        <span className={"collect-status" + (status.running ? " running" : "")}>
+          {status.running ? "⏳ " : "✓ "}{status.message}
+        </span>
+        <button
+          className={"btn sm " + (status.running ? "" : "primary")}
+          onClick={startCollect}
+          disabled={status.running}
+        >
+          {status.running ? "수집 중..." : "▶ 수집 시작"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MentionVolume(){
+  const volSeries = [
+    18, 22, 25, 20, 28, 24, 21, 26, 30, 28,
+    25, 28, 22, 20, 24, 26, 23, 28, 25, 30,
+    32, 35, 40, 38, 42, 48,
+    72, 85, 78, 62,
+  ];
+  const days = volSeries.length;
+
+  function dayLabel(i){
+    const start = new Date(2026, 2, 20);
+    const d = new Date(start.getTime() + i*86400000);
+    return (d.getMonth()+1) + "/" + d.getDate();
+  }
+  const ANNOT_I = 26;
+
+  const W = 760, H = 220, padL = 40, padR = 20, padT = 14, padB = 30;
+  const innerW = W - padL - padR, innerH = H - padT - padB;
+  const maxVol = Math.max(...volSeries);
+  const x = (i) => padL + (innerW/(days-1))*i;
+  const yV = (v) => padT + innerH * (1 - v/maxVol);
+
+  const linePath = volSeries.map((v,i)=> (i?"L":"M")+x(i).toFixed(1)+","+yV(v).toFixed(1)).join(" ");
+  const areaPath = linePath + ` L${x(days-1)},${yV(0)} L${x(0)},${yV(0)} Z`;
+
+  return (
+    <div className="panel">
+      <div className="panel-h">
+        <h3>멘션 볼륨 추세 (유튜브 · 최근 30일)</h3>
+        <div className="row">
+          <div className="sub-tabs">
+            <button className="sub-tab">7일</button>
+            <button className="sub-tab active">30일</button>
+            <button className="sub-tab">분기</button>
+          </div>
+        </div>
+      </div>
+      <div className="chart">
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="volG" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="#9F7CFF" stopOpacity=".35"/>
+              <stop offset="100%" stopColor="#9F7CFF" stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          {[0.25,0.5,0.75,1].map((p,i)=>(
+            <line key={i} x1={padL} x2={W-padR} y1={padT+innerH*(1-p)} y2={padT+innerH*(1-p)} stroke="#1F2737" strokeDasharray="2 4"/>
+          ))}
+          {[0, Math.round(maxVol*0.5), maxVol].map((v,i)=>(
+            <text key={i} x={padL-6} y={yV(v)+3} textAnchor="end" fontSize="9.5" fill="#5A6478" className="tnum">{v}</text>
+          ))}
+          <path d={areaPath} fill="url(#volG)"/>
+          <path d={linePath} fill="none" stroke="#9F7CFF" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"/>
+          {volSeries.map((v,i)=>(
+            i===days-1 && <circle key={i} cx={x(i)} cy={yV(v)} r="3" fill="#9F7CFF"/>
+          ))}
+          <line x1={x(ANNOT_I)} x2={x(ANNOT_I)} y1={padT} y2={H-padB} stroke="#FF5267" strokeDasharray="3 4" opacity="0.5"/>
+          <g transform={`translate(${x(ANNOT_I)-90},${padT+8})`}>
+            <rect x="0" y="0" width="84" height="20" rx="4" fill="#FF5267" opacity="0.18"/>
+            <text x="6" y="14" fontSize="10.5" fill="#FF8FA0" fontWeight="600">4/15 가격 인상</text>
+          </g>
+          {volSeries.map((v,i)=>(
+            (i%5===0 || i===days-1) && <text key={i} x={x(i)} y={H-12} textAnchor="middle" fontSize="9.5" fill="#5A6478" className="tnum">{dayLabel(i)}</text>
+          ))}
+          <g transform={`translate(${padL},${H-2})`}>
+            <rect x="0" y="-6" width="8" height="8" fill="#9F7CFF" opacity="0.6"/>
+            <text x="14" y="2" fontSize="10.5" fill="#B5BFD1">일별 유튜브 댓글 수</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  return (
+    <div className="app" data-screen-label="03 여론 분석">
+      <Sidebar active="voice"/>
+      <div className="main">
+        <TopBar/>
+        <Tabs active="여론 분석"/>
+
+        <div className="page-head">
+          <div>
+            <h1>여론 분석</h1>
+            <div className="sub">2026-03-20 ~ 2026-04-19 · 유튜브 댓글 <b style={{color:"var(--text-2)"}}>341건</b> · 활성 브랜드 <b style={{color:"#FF7AA0"}}>롬앤</b></div>
+          </div>
+          <div className="right">
+            <div className="period">
+              <button>7일</button>
+              <button className="on">30일</button>
+              <button>분기</button>
+              <button>1년</button>
+              <button>커스텀</button>
+            </div>
+            <button className="btn sm"><span>{I.export_}</span>리포트</button>
+            <button className="btn sm primary"><span>{I.bolt}</span>AI 인사이트</button>
+          </div>
+        </div>
+
+        <div className="src-chips">
+          <button className="chip-src on">유튜브<span className="ct tnum">341</span></button>
+        </div>
+
+        <div className="stats-row">
+          <div className="sr hi">
+            <div className="k">총 멘션 (신뢰 댓글)</div>
+            <div className="v tnum">341<small>건</small></div>
+            <div className="d pos">+38% vs 지난달</div>
+          </div>
+          <div className="sr">
+            <div className="k">긍정 비율</div>
+            <div className="v tnum">68<small>%</small></div>
+            <div className="d neg">-9pp vs 지난달</div>
+          </div>
+          <div className="sr">
+            <div className="k">부정 비율</div>
+            <div className="v tnum">18<small>%</small></div>
+            <div className="d neg">+7pp vs 지난달</div>
+          </div>
+        </div>
+
+        <div className="content">
+          <div>
+            <MentionVolume/>
+
+            <div className="panel" style={{marginTop:18}}>
+              <div className="panel-h">
+                <h3>토픽 클러스터</h3>
+                <div className="sub-tabs">
+                  <button className="sub-tab active">멘션 많은 순</button>
+                  <button className="sub-tab">증감 큰 순</button>
+                  <button className="sub-tab">부정 비율 순</button>
+                </div>
+              </div>
+              <div className="panel-b">
+                {TOPICS.map((t,i)=>(
+                  <div className="topic-row" key={i}>
+                    <div className="nm">{t.nm}<small>{t.sub}</small></div>
+                    <div className="topic-bar">
+                      <div className="p" style={{width:t.p+"%"}}/>
+                      <div className="n" style={{width:t.n+"%"}}/>
+                      <div className="u" style={{width:t.u+"%"}}/>
+                    </div>
+                    <div className="ct tnum">{t.ct}</div>
+                    <div className={"delta "+(t.delta>=0?"pos":"neg")}>{t.delta>=0?"+":""}{t.delta}</div>
+                  </div>
+                ))}
+              </div>
+              <div style={{padding:"0 16px 14px",fontSize:11,color:"var(--text-4)",display:"flex",gap:14}}>
+                <span><span style={{display:"inline-block",width:10,height:10,background:"var(--mint)",borderRadius:2,verticalAlign:"middle",marginRight:5}}/>긍정</span>
+                <span><span style={{display:"inline-block",width:10,height:10,background:"#FF5267",borderRadius:2,verticalAlign:"middle",marginRight:5}}/>부정</span>
+                <span><span style={{display:"inline-block",width:10,height:10,background:"#5A6478",borderRadius:2,verticalAlign:"middle",marginRight:5}}/>중립</span>
+                <span style={{marginLeft:"auto"}}>증감 = 전월 대비 멘션 수 차이</span>
+              </div>
+            </div>
+
+            <div className="panel" style={{marginTop:18}}>
+              <div className="panel-h">
+                <h3>자주 등장하는 키워드</h3>
+                <div className="sub-tabs">
+                  <button className="sub-tab active">전체</button>
+                  <button className="sub-tab">긍정</button>
+                  <button className="sub-tab">부정</button>
+                </div>
+              </div>
+              <div className="kw-grid">
+                {KEYWORDS.map((kw,i)=>(
+                  <span key={i} className={"kw-tag "+kw.t} style={{fontSize:(10+kw.sz*4)+"px"}}>
+                    {kw.k}<span className="ct tnum">{kw.ct}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="panel" style={{marginTop:18}}>
+              <div className="panel-h">
+                <h3>최근 유튜브 댓글</h3>
+                <div className="row">
+                  <div className="sub-tabs">
+                    <button className="sub-tab active">전체</button>
+                    <button className="sub-tab">긍정</button>
+                    <button className="sub-tab">부정</button>
+                    <button className="sub-tab">인플루언서</button>
+                  </div>
+                  <button className="btn sm ghost"><span>{I.export_}</span>CSV</button>
+                </div>
+              </div>
+              <div className="panel-b no-pad">
+                {MENTIONS.map((m,i)=>(
+                  <div className="mention" key={i}>
+                    <div className={"m-icon "+m.src}>YT</div>
+                    <div className="m-body">
+                      <div className="who">
+                        {m.who}<span className="src">· 유튜브 · {m.time}</span>
+                      </div>
+                      <div className="txt">{m.txt}</div>
+                      <div className="meta">
+                        {m.meta.map((mm,j)=> <span key={j} className="tag">{mm}</span>)}
+                      </div>
+                    </div>
+                    <div className={"m-emo "+m.e}>{m.e==="pos"?"♡ 긍정":m.e==="neg"?"! 부정":"· 중립"}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="footnote">전체 341건 중 4건 표시 · <a href="#" style={{color:"var(--blue)"}}>전체 보기</a></div>
+            </div>
+          </div>
+
+          <div>
+            <KeywordCollectPanel/>
+
+            <div className="panel" style={{marginTop:14}}>
+              <div className="panel-h"><h3>실시간 알림</h3><span className="more">3건 · 24h</span></div>
+              <div className="panel-b">
+                {ALERTS.map((a,i)=>(
+                  <div key={i} className={"alert-card "+(a.kind==="warn"?"warn":"")}>
+                    <div className="ah">{a.ah}</div>
+                    <h4>{a.t}</h4>
+                    <div className="desc">{a.d}</div>
+                    <div className="meta">{a.meta}</div>
+                    <div className="a">
+                      <button className="btn sm">자세히</button>
+                      <button className="btn primary sm" style={{marginLeft:"auto"}}>대응 액션 생성</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="panel" style={{marginTop:14}}>
+              <div className="panel-h"><h3>AI 인사이트</h3><span className="more" style={{color:"var(--violet)"}}>모델 v2.4</span></div>
+              <div className="panel-b">
+                <div className="ai-insight">
+                  <div className="ah">★ 핵심 발견</div>
+                  <h4>가격 인상 발표가 유튜브 댓글 부정 비율에 가장 큰 영향</h4>
+                  <div className="desc">최근 30일 부정 비율 +7pp 상승의 73%는 "가격 인상" 토픽 기여. 보상 쿠폰 발송 시 부정 비율 회복 +0.09 예상.</div>
+                  <div style={{display:"flex",gap:6}}>
+                    <button className="btn sm">3가지 대응 시나리오</button>
+                  </div>
+                </div>
+                <div className="ai-insight" style={{marginTop:10}}>
+                  <div className="ah">★ 기회 신호</div>
+                  <h4>한정판 박스 긍정 댓글 71%, 재출시 호재</h4>
+                  <div className="desc">VIP 한정판 박스 댓글 중 긍정 71%. "패키지"·"굿즈" 키워드 동반 출현. 같은 컨셉 재출시 시 VIP 코호트 인게이지먼트 +24% 예상.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+{% endverbatim %}
+</body>
+</html>

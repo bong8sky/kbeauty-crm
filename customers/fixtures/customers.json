@@ -1,0 +1,25 @@
+[
+  {
+    "model": "customers.customer",
+    "pk": 1,
+    "fields": {
+      "name": "홍길동",
+      "email": "hong@test.com",
+      "phone": "010-1234-5678",
+      "is_active": true,
+      "joined_date": "2024-01-15"
+    }
+  },
+  {
+    "model": "customers.customersegment",
+    "pk": 1,
+    "fields": {
+      "customer": 1,
+      "skin_type": "dry",
+      "rfm_grade": "vip",
+      "churn_risk": false,
+      "last_purchase_date": "2025-03-10",
+      "updated_at": "2025-03-10T00:00:00Z"
+    }
+  }
+]

@@ -1,0 +1,235 @@
+{% load static %}
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<title>K뷰티 CRM · AI 추천</title>
+<meta name="viewport" content="width=1440" />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+<link rel="stylesheet" href="{% static 'assets/crm-shared.css' %}" />
+<style>
+  .page-head{padding:18px 24px 4px;display:flex;align-items:flex-end;gap:14px;}
+  .page-head h1{margin:0;font-size:22px;letter-spacing:-.02em;}
+  .page-head .sub{color:var(--text-3);font-size:12.5px;margin-top:4px;}
+  .page-head .right{margin-left:auto;display:flex;gap:8px;align-items:center;}
+
+  .content{padding:18px 24px 40px;display:grid;grid-template-columns:1fr;gap:18px;align-items:start;}
+
+  /* big action card */
+  .rec-card{padding:0;border-radius:14px;border:1px solid var(--border-2);background:var(--surface);overflow:hidden;margin-bottom:14px;transition:.18s;}
+  .rec-card:hover{border-color:rgba(159,124,255,.4);}
+  .rec-card.top{border-color:rgba(255,77,122,.35);background:linear-gradient(180deg,rgba(255,77,122,.05),var(--surface) 30%);}
+  .rec-head{padding:14px 18px 10px;display:flex;align-items:flex-start;gap:14px;border-bottom:1px solid var(--border);}
+  .rec-rank{width:32px;height:32px;border-radius:9px;background:var(--surface-3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#fff;flex-shrink:0;letter-spacing:-.02em;}
+  .rec-card.top .rec-rank{background:linear-gradient(135deg,#FF4D7A,#9F7CFF);}
+  .rec-head .body{flex:1;}
+  .rec-head .why{display:flex;align-items:center;gap:8px;font-size:10.5px;color:var(--violet);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px;}
+  .rec-head h3{margin:0 0 4px;font-size:15.5px;letter-spacing:-.015em;}
+  .rec-head .desc{color:var(--text-3);font-size:12.5px;line-height:1.55;}
+  .rec-head .target{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;}
+
+  .rec-body{padding:14px 18px;display:grid;grid-template-columns:1.3fr 1fr;gap:14px;}
+  .rec-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--border);border-radius:8px;overflow:hidden;}
+  .rec-stat{padding:10px 12px;background:var(--surface-2);}
+  .rec-stat .k{font-size:10.5px;color:var(--text-3);margin-bottom:3px;}
+  .rec-stat .v{font-size:15px;font-weight:700;letter-spacing:-.015em;}
+  .rec-stat .v.pos{color:var(--mint);}
+  .rec-stat .v small{font-size:11px;color:var(--text-3);font-weight:500;margin-left:2px;}
+
+  .rec-preview{padding:12px;border:1px dashed var(--border-2);border-radius:8px;background:var(--bg-2);font-size:11.5px;color:var(--text-2);line-height:1.6;}
+  .rec-preview .hdr{display:flex;align-items:center;gap:6px;margin-bottom:8px;}
+  .rec-preview .hdr .ico-kakao{background:#3E2D1F;color:#FFD05B;}
+  .rec-preview .hdr .ico-push{background:#2A3E1F;color:var(--mint);}
+  .rec-preview .hdr .ico-email{background:#2A1F3E;color:var(--violet);}
+  .rec-preview .hdr .ico-call{background:#1F2D3E;color:var(--blue);}
+  .rec-preview .hdr .pc-ico{width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;}
+  .rec-preview .hdr .nm{font-size:11px;color:var(--text-3);}
+  .rec-preview b{color:#fff;font-weight:600;}
+  .rec-preview .accent{color:#FF7AA0;font-weight:600;}
+
+  .rec-foot{padding:10px 18px 14px;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--text-3);border-top:1px solid var(--border);}
+  .rec-foot .actions{display:flex;gap:8px;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" data-presets="react" src="{% static 'assets/crm-chrome.jsx' %}"></script>
+{% verbatim %}
+<script type="text/babel" data-presets="react">
+const { useState } = React;
+
+const RECS = [
+  {
+    rank:"01", kind:"리텐션 · 최우선", target:"이탈위험 코호트",
+    title:"무드크림 #03 단독 알림톡 + ▼20% 쿠폰",
+    desc:"장바구니 2회 이탈 SKU에 한정 쿠폰 첨부. 같은 코호트의 과거 캠페인 전환률 22% 기반 시뮬레이션.",
+    tags:[{lab:"43명", cls:"risk"},{lab:"롬앤", cls:"web"},{lab:"카카오", cls:"vip"}],
+    stats:[
+      {k:"예상 매출", v:"+₩1.48M", pos:true},
+      {k:"발송 비용", v:"₩86K", unit:"·"},
+      {k:"ROI", v:"17.2", unit:"×", pos:true},
+      {k:"신뢰도", v:"0.78", unit:"/1"},
+    ],
+    foot:"발송 최적 화 21:00 · 도달 41% · 모델 v2.4",
+    preview:{
+      ch:"kakao", chLab:"카카오 알림톡 · 롬앤 공식",
+      msg:<>
+        <p style={{margin:0}}><b>OO님께만</b>, 무드크림 #03 더스티 한정 <span className="accent">▼20%</span></p>
+        <p style={{margin:"6px 0 0",color:"var(--text-3)"}}>장바구니에 남겨두신 그 컬러, 이번 주만 회원가 적용해드려요.</p>
+        <p style={{margin:"6px 0 0",fontSize:10.5,color:"var(--text-4)"}}>4/22(화) 21:00 자정 만료 · 1인 1회</p>
+      </>,
+    },
+    top:true,
+  },
+  {
+    rank:"02", kind:"리액티베이션", target:"휴면 510명 시퀀스",
+    title:"3주 단계별 카카오 + 앱 푸시 시퀀스",
+    desc:"휴면 90~180일 코호트 대상. 1주차 정서 콘텐츠, 2주차 ▼10% 쿠폰, 3주차 ▼15% 쿠폰 + 매니저 콜. 단계별 A/B 분기 자동.",
+    tags:[{lab:"510명", cls:"loyal"},{lab:"3주", cls:"web"},{lab:"3단계", cls:"vip"}],
+    stats:[
+      {k:"예상 매출", v:"+₩4.82M", pos:true},
+      {k:"운영 비용", v:"₩612K", unit:"·"},
+      {k:"ROI", v:"7.9", unit:"×", pos:true},
+      {k:"신뢰도", v:"0.72", unit:"/1"},
+    ],
+    foot:"이번 주 화 09:00 1차 발송 시작 시 효과 최대",
+    preview:{
+      ch:"push", chLab:"앱 푸시 · 1주차 정서 콘텐츠",
+      msg:<>
+        <p style={{margin:0,color:"var(--text-3)",fontSize:10.5}}>1주차 (재방문 유도)</p>
+        <p style={{margin:"4px 0 0"}}><b>OO님이 좋아하셨던 컬러</b>, 봄에 다시 나왔어요</p>
+        <p style={{margin:"4px 0 0",color:"var(--text-3)",fontSize:10.5}}>2주차 → ▼10% · 3주차 → ▼15% + 매니저 콜</p>
+      </>,
+    },
+  },
+  {
+    rank:"03", kind:"VIP 케어", target:"VIP 휴면 진입 직전",
+    title:"마지막 구매 60일+ VIP 7명 — 1:1 매니저 콜",
+    desc:"VIP 이탈은 LTV에 최대 충격. 평균 매출 ₩467K. CS 매니저 직접 콜 + 한정 박스 무료 발송 권장.",
+    tags:[{lab:"7명", cls:"vip"},{lab:"VIP", cls:"vip"},{lab:"CS 콜", cls:"web"}],
+    stats:[
+      {k:"예상 매출", v:"+₩3.27M", pos:true},
+      {k:"운영 비용", v:"₩280K", unit:"·"},
+      {k:"ROI", v:"11.7", unit:"×", pos:true},
+      {k:"신뢰도", v:"0.86", unit:"/1"},
+    ],
+    foot:"CS 매니저 4명 분배 · 평균 통화 시간 12분 추정",
+    preview:{
+      ch:"call", chLab:"매니저 통화 스크립트 (요약)",
+      msg:<>
+        <p style={{margin:0}}><b>안녕하세요 OO님, 롬앤 케어 매니저 입니다.</b></p>
+        <p style={{margin:"4px 0 0",color:"var(--text-3)"}}>VIP 회원님께 봄 한정 박스 무료 발송 드리려 연락 드렸어요. 최근 사용해보신 제품 중 아쉬운 점 있으셨는지요?</p>
+      </>,
+    },
+  },
+  {
+    rank:"04", kind:"크로스셀", target:"립 구매 코호트",
+    title:"무드크림 구매자 → 제로 모공 토너 추천",
+    desc:"롬앤 무드크림 구매 후 90일 이내 스킨케어 카테고리 재구매 코호트에서 48%가 제로 모공 토너 추가 구매. 자동 시퀀스 적용 가능.",
+    tags:[{lab:"1,842명", cls:"loyal"},{lab:"분기", cls:"web"},{lab:"자동화", cls:"violet"}],
+    stats:[
+      {k:"예상 매출", v:"+₩22M", pos:true},
+      {k:"발송 비용", v:"₩1.1M", unit:"·"},
+      {k:"ROI", v:"19.2", unit:"×", pos:true},
+      {k:"신뢰도", v:"0.71", unit:"/1"},
+    ],
+    foot:"분기 적용 · 자동화 룰로 영구 활성화 가능",
+    preview:{
+      ch:"email", chLab:"이메일 · 토너 추천",
+      msg:<>
+        <p style={{margin:0}}><b>무드크림 다음 단계, 모공 케어로 마무리</b></p>
+        <p style={{margin:"4px 0 0",color:"var(--text-3)"}}>같은 피부 고민을 가진 회원분들이 가장 많이 추가 구매한 토너 3종 비교</p>
+      </>,
+    },
+  },
+];
+
+function RecCard({r}){
+  return (
+    <div className={"rec-card "+(r.top?"top":"")}>
+      <div className="rec-head">
+        <div className="rec-rank">{r.rank}</div>
+        <div className="body">
+          <div className="why">★ {r.kind}<span style={{color:"var(--text-4)",fontWeight:400,letterSpacing:0,textTransform:"none"}}>· {r.target}</span></div>
+          <h3>{r.title}</h3>
+          <div className="desc">{r.desc}</div>
+          <div className="target">
+            {r.tags.map((t,i)=> <span key={i} className={"badge "+t.cls}>{t.lab}</span>)}
+          </div>
+        </div>
+      </div>
+      <div className="rec-body">
+        <div className="rec-stats">
+          {r.stats.map((s,i)=>(
+            <div className="rec-stat" key={i}>
+              <div className="k">{s.k}</div>
+              <div className={"v tnum"+(s.pos?" pos":"")}>{s.v}{s.unit && <small>{s.unit}</small>}</div>
+            </div>
+          ))}
+        </div>
+        <div className="rec-preview">
+          <div className="hdr">
+            <div className={"pc-ico ico-"+r.preview.ch}>{r.preview.ch==="kakao"?"K":r.preview.ch==="push"?"P":r.preview.ch==="email"?"@":"☏"}</div>
+            <div className="nm">{r.preview.chLab}</div>
+          </div>
+          {r.preview.msg}
+        </div>
+      </div>
+      <div className="rec-foot">
+        <span>{r.foot}</span>
+        <div className="actions">
+          <button className="btn sm">시뮬레이션</button>
+          <button className="btn sm">예약</button>
+          <button className="btn sm">메시지 편집</button>
+          <button className="btn primary sm"><span>{I.bolt}</span>실행</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---- App ---- */
+function App(){
+  return (
+    <div className="app" data-screen-label="05 AI 추천">
+      <Sidebar active="ai"/>
+      <div className="main">
+        <TopBar/>
+        <Tabs active="AI 추천"/>
+
+        <div className="page-head">
+          <div>
+            <h1>AI 추천</h1>
+            <div className="sub">RFM + 유튜브 여론 통합 모델 v2.4 · 최근 갱신 4시간 전 · 활성 브랜드 <b style={{color:"#FF7AA0"}}>롬앤</b></div>
+          </div>
+          <div className="right">
+            <button className="btn sm primary"><span>{I.bolt}</span>전체 액션 실행 (4)</button>
+          </div>
+        </div>
+
+        <div className="content">
+          <div className="panel">
+            <div className="panel-h">
+              <h3>우선순위 추천 액션</h3>
+            </div>
+            <div className="panel-b">
+              {RECS.map((r,i)=> <RecCard key={i} r={r}/>)}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+{% endverbatim %}
+</body>
+</html>

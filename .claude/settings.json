@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run *)",
+      "Bash(python -c ' *)",
+      "Bash(python _fix_recommender.py)",
+      "Bash(del \"c:\\\\Users\\\\SSAFY\\\\Desktop\\\\6.21_관통_최종수정본\\\\_fix_recommender.py\")"
+    ]
+  }
+}

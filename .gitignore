@@ -1,0 +1,30 @@
+# ---- Node / 프론트엔드 ----
+node_modules/
+dist/
+.vite/
+npm-debug.log*
+yarn-error.log*
+
+# ---- Python / Django ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+env/
+db.sqlite3
+db.sqlite3-journal
+
+# ---- 비밀값 ----
+.env
+.env.local
+*.pem
+
+# ---- 에디터 / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- 업로드 미디어 ----
+media/
